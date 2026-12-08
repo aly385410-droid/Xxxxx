@@ -33,10 +33,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK packages
+      - name: Prepare Android SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK at: $SDK"
+          ls "$SDK" || true
+          ls "$SDK/platforms" || true
+          mkdir -p "$SDK/licenses"
+          echo -e "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$SDK/licenses/android-sdk-license"
+          echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$SDK/licenses/android-sdk-preview-license"
+          SM=$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -n "$SM" ] && [ ! -d "$SDK/platforms/android-34" ]; then
+            "$SM" --sdk_root="$SDK" "platforms;android-34" "build-tools;34.0.0"
+          fi
+          echo "sdk.dir=$SDK" > "$PROJECT_DIR/local.properties"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -50,4 +60,3 @@ jobs:
         with:
           name: SiteBlocker-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
-          
